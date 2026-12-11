@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5c58">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Registro">
+<title>Registro</title>
+<style>
+  :root {
+    --ink: #17232e; --muted: #5f6e7b; --linea: #d5dde4; --fondo: #edf1f4; --papel: #fff;
+    --verde: #0f5c58; --verde-claro: #e2f1ef; --deuda: #b23b2a; --deuda-claro: #fbebe8;
+    --pago: #2b7a4b; --foco: #1b8fd6;
+    --sup: env(safe-area-inset-top, 0px); --inf: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--fondo); color: var(--ink);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(96px + var(--inf));
+  }
+  body.bloqueado { overflow: hidden; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 12px; min-height: 48px; padding: 0 18px; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+  /* Cabecera */
+  .barra {
+    position: sticky; top: 0; z-index: 5; background: var(--verde); color: #fff;
+    padding: calc(10px + var(--sup)) 16px 10px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .barra h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .2px; }
+  .barra button { background: rgba(255,255,255,.16); color: #fff; min-height: 44px; padding: 0 14px; }
+
+  main { padding: 14px 14px 0; max-width: 640px; margin: 0 auto; }
+
+  /* Total */
+  .total { background: var(--papel); border-radius: 16px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(23,35,46,.1); }
+  .total small { color: var(--muted); font-size: 14px; }
+  .total .cifra { font-size: 34px; font-weight: 800; color: var(--deuda); line-height: 1.15; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .total .cifra.cero { color: var(--pago); }
+
+  /* Búsqueda y filtros */
+  .buscar { width: 100%; margin: 12px 0 8px; }
+  input[type="text"], input[type="search"], input[type="number"], input[type="date"], textarea {
+    font: inherit; font-size: 16px; color: inherit; width: 100%; min-height: 48px; padding: 10px 12px;
+    border: 1.5px solid var(--linea); border-radius: 12px; background: #fff; -webkit-appearance: none; appearance: none;
+  }
+  textarea { min-height: 84px; resize: vertical; }
+  .filtros { display: flex; gap: 8px; margin-bottom: 12px; }
+  .filtros button { flex: 1; min-height: 44px; background: #fff; border: 1.5px solid var(--linea); color: var(--muted); font-size: 15px; padding: 0 6px; }
+  .filtros button[aria-pressed="true"] { background: var(--verde); border-color: var(--verde); color: #fff; font-weight: 600; }
+
+  /* Tarjetas */
+  .aviso { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+  .aviso.alerta { color: var(--deuda); font-weight: 600; }
+  ul.lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .card { background: var(--papel); border-radius: 16px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(23,35,46,.1); border-left: 6px solid var(--deuda); }
+  .card.pagado { border-left-color: var(--pago); }
+  .fila { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .nombre { font-weight: 700; font-size: 18px; overflow-wrap: anywhere; }
+  .saldo { font-weight: 800; font-size: 20px; color: var(--deuda); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pagado .saldo { color: var(--pago); }
+  .meta { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .nota { margin-top: 8px; font-size: 15px; background: #f4f7f9; border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .acc { display: flex; gap: 8px; margin-top: 12px; }
+  .acc button { flex: 1; background: var(--verde-claro); color: var(--verde); font-weight: 600; }
+  .acc .borrar { flex: 0 0 auto; background: var(--deuda-claro); color: var(--deuda); }
+  .vacio { text-align: center; color: var(--muted); padding: 34px 10px; }
+
+  /* Botón flotante */
+  .fab {
+    position: fixed; right: 16px; bottom: calc(16px + var(--inf)); z-index: 4; min-height: 58px; padding: 0 22px;
+    background: var(--verde); color: #fff; font-weight: 700; font-size: 17px; border-radius: 29px;
+    box-shadow: 0 4px 14px rgba(15,92,88,.45);
+  }
+
+  /* Hojas inferiores */
+  .fondo { position: fixed; inset: 0; z-index: 8; background: rgba(23,35,46,.5); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .fondo.on { opacity: 1; pointer-events: auto; }
+  .hoja {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--papel); border-radius: 22px 22px 0 0; padding: 18px 16px calc(18px + var(--inf));
+    transform: translateY(105%); transition: transform .25s ease; max-width: 640px; margin: 0 auto;
+  }
+  .hoja.on { transform: translateY(0); }
+  .hoja h2 { margin: 0 0 14px; font-size: 20px; }
+  label { display: block; margin-bottom: 12px; }
+  label span { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+  .par { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .error { color: var(--deuda); font-size: 14px; min-height: 20px; margin: 0 0 8px; font-weight: 600; }
+  .botones { display: flex; gap: 10px; }
+  .btn-p { flex: 1; background: var(--verde); color: #fff; font-weight: 700; }
+  .btn-s { background: #eef1f4; color: var(--ink); }
+  .bloque-abono { background: var(--verde-claro); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+  .bloque-abono label { margin-bottom: 8px; }
+  .quedara { font-weight: 700; color: var(--verde); margin: 0; }
+  .historial { margin: 0 0 12px; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
+  .historial li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--linea); }
+  .hoja .grande { width: 100%; margin-bottom: 10px; background: var(--verde-claro); color: var(--verde); font-weight: 600; }
+  .ayuda { font-size: 14px; color: var(--muted); margin: 6px 0 14px; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: calc(92px + var(--inf)); transform: translateX(-50%); z-index: 20;
+    background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 22px; font-size: 15px; max-width: 90vw; text-align: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  #toast.on { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .hoja, .fondo, #toast { transition: none; } }
+</style>
+</head>
+<body>
+
+<header class="barra">
+  <h1>Registro</h1>
+  <button type="button" id="btnRespaldo">Respaldo</button>
+</header>
+
+<main>
+  <section class="total" aria-live="polite">
+    <small>Total pendiente</small>
+    <div class="cifra" id="total">RD$ 0.00</div>
+    <small id="cuantos"></small>
+  </section>
+
+  <input type="search" id="buscar" class="buscar" placeholder="Buscar cliente…" aria-label="Buscar cliente">
+  <div class="filtros" role="group" aria-label="Filtrar">
+    <button type="button" data-f="pend" aria-pressed="true">Pendientes</button>
+    <button type="button" data-f="pag" aria-pressed="false">Pagados</button>
+    <button type="button" data-f="todos" aria-pressed="false">Todos</button>
+  </div>
+  <p class="aviso" id="aviso"></p>
+  <ul class="lista" id="lista"></ul>
+</main>
+
+<button type="button" class="fab" id="btnNuevo">+ Nueva cuenta</button>
+
+<div class="fondo" id="fondo"></div>
+
+<!-- Formulario -->
+<section class="hoja" id="hojaForm" role="dialog" aria-modal="true" aria-labelledby="tituloForm">
+  <h2 id="tituloForm">Nueva cuenta</h2>
+  <form id="form" autocomplete="off" novalidate>
+    <label><span>Nombre *</span><input type="text" id="nombre" autocapitalize="words" placeholder="Ej.: Pedro"></label>
+    <div class="par">
+      <label><span id="lblMonto">Monto que debe *</span><input type="number" id="monto" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></label>
+      <label><span>Fecha</span><input type="date" id="fecha"></label>
+    </div>
+
+    <div class="bloque-abono" id="bloqueAbono" hidden>
+      <label><span>Abono de hoy</span><input type="number" id="abono" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></label>
+      <p class="quedara" id="quedara"></p>
+    </div>
+    <ul class="historial" id="historial" hidden></ul>
+
+    <label><span>Notas</span><textarea id="notas" placeholder="Ej.: Paga los viernes."></textarea></label>
+    <p class="error" id="error" role="alert"></p>
+    <div class="botones">
+      <button type="submit" class="btn-p" id="btnGuardar">Guardar</button>
+      <button type="button" class="btn-s" id="btnCancelar">Cancelar</button>
+    </div>
+  </form>
+</section>
+
+<!-- Respaldo -->
+<section class="hoja" id="hojaResp" role="dialog" aria-modal="true" aria-labelledby="tituloResp">
+  <h2 id="tituloResp">Copia de respaldo</h2>
+  <p class="ayuda">Los datos se guardan solo en este teléfono. Haz una copia de vez en cuando y guárdala en WhatsApp, Drive o tu correo.</p>
+  <button type="button" class="grande" id="btnExportar">Guardar o compartir respaldo</button>
+  <label class="grande btn-archivo" style="display:block;margin:0 0 10px">
+    <input type="file" id="archivo" accept="application/json,.json" style="position:absolute;opacity:0;width:1px;height:1px">
+    <button type="button" class="grande" id="btnRestaurar" style="margin:0">Restaurar desde un respaldo</button>
+  </label>
+  <button type="button" class="btn-s" id="btnCerrarResp" style="width:100%">Cerrar</button>
+</section>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'registro_cuentas_v1';
+  var $ = function (id) { return document.getElementById(id); };
+  var cuentas = [], editId = null, filtro = 'pend', almacenOk = true, toastT;
+
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  function hoy() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+  function fecha(s) { var a = (s || '').split('-'); return a.length === 3 ? a[2] + '/' + a[1] + '/' + a[0] : (s || ''); }
+  function r2(n) { return Math.round(n * 100) / 100; }
+  function num(v) { var n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? 0 : n; }
+  function rd(n) { return 'RD$ ' + Number(n).toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function nuevoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+
+  function limpiar(d) {
+    var abonos = Array.isArray(d.abonos) ? d.abonos.filter(function (a) { return a && typeof a.monto === 'number'; })
+      .map(function (a) { return { fecha: String(a.fecha || ''), monto: r2(a.monto) }; }) : [];
+    return {
+      id: typeof d.id === 'string' && d.id ? d.id : nuevoId(),
+      nombre: String(d.nombre || ''), saldo: r2(Number(d.saldo) || 0), fecha: String(d.fecha || ''),
+      notas: String(d.notas || ''), abonos: abonos
+    };
+  }
+  function cargar() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY) || '[]');
+      return Array.isArray(d) ? d.filter(function (x) { return x && x.nombre; }).map(limpiar) : [];
+    } catch (e) { return []; }
+  }
+  function guardar() {
+    try { localStorage.setItem(KEY, JSON.stringify(cuentas)); return true; } catch (e) { return false; }
+  }
+  try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); } catch (e) { almacenOk = false; }
+
+  function aviso(t) {
+    var x = $('toast'); x.textContent = t; x.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function () { x.classList.remove('on'); }, 2200);
+  }
+
+  /* ---- Pintar ---- */
+  function pintar() {
+    var total = 0, deudores = 0;
+    cuentas.forEach(function (c) { if (c.saldo > 0) { total += c.saldo; deudores++; } });
+    $('total').textContent = rd(total);
+    $('total').className = 'cifra' + (total > 0 ? '' : ' cero');
+    $('cuantos').textContent = deudores === 1 ? '1 cliente con deuda' : deudores + ' clientes con deuda';
+
+    var q = $('buscar').value.trim().toLowerCase();
+    var vis = cuentas.slice().sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }); })
+      .filter(function (c) {
+        if (filtro === 'pend' && c.saldo <= 0) return false;
+        if (filtro === 'pag' && c.saldo > 0) return false;
+        return !q || c.nombre.toLowerCase().indexOf(q) !== -1 || c.notas.toLowerCase().indexOf(q) !== -1;
+      });
+
+    var lista = $('lista'); lista.innerHTML = '';
+    vis.forEach(function (c) {
+      var li = el('li', 'card' + (c.saldo > 0 ? '' : ' pagado'));
+      var f = el('div', 'fila');
+      f.appendChild(el('div', 'nombre', c.nombre));
+      f.appendChild(el('div', 'saldo', c.saldo > 0 ? rd(c.saldo) : 'Pagado'));
+      li.appendChild(f);
+      var meta = [];
+      if (c.fecha) meta.push('Desde ' + fecha(c.fecha));
+      if (c.abonos.length) {
+        var tot = c.abonos.reduce(function (s, a) { return s + a.monto; }, 0);
+        meta.push(c.abonos.length + (c.abonos.length === 1 ? ' abono' : ' abonos') + ' (' + rd(tot) + ')');
+      }
+      if (meta.length) li.appendChild(el('div', 'meta', meta.join(' · ')));
+      if (c.notas) li.appendChild(el('div', 'nota', c.notas));
+      var acc = el('div', 'acc');
+      var be = el('button', null, 'Editar / abonar'); be.type = 'button'; be.dataset.a = 'e'; be.dataset.id = c.id;
+      var bb = el('button', 'borrar', 'Eliminar'); bb.type = 'button'; bb.dataset.a = 'b'; bb.dataset.id = c.id;
+      acc.appendChild(be); acc.appendChild(bb); li.appendChild(acc);
+      lista.appendChild(li);
+    });
+    if (!vis.length) {
+      lista.appendChild(el('li', 'vacio', cuentas.length ? 'No hay cuentas en esta vista.' : 'Aún no hay cuentas. Toca «Nueva cuenta» para empezar.'));
+    }
+    var av = $('aviso');
+    if (!almacenOk) { av.className = 'aviso alerta'; av.textContent = 'Este navegador no puede guardar datos (¿modo privado?). Lo que agregues se perderá al cerrar.'; }
+    else { av.className = 'aviso'; av.textContent = ''; }
+  }
+
+  /* ---- Hojas ---- */
+  function abrir(id) { $('fondo').classList.add('on'); $(id).classList.add('on'); document.body.classList.add('bloqueado'); }
+  function cerrar() {
+    $('fondo').classList.remove('on'); $('hojaForm').classList.remove('on'); $('hojaResp').classList.remove('on');
+    document.body.classList.remove('bloqueado');
+  }
+  $('fondo').addEventListener('click', cerrar);
+  $('btnCancelar').addEventListener('click', cerrar);
+  $('btnCerrarResp').addEventListener('click', cerrar);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrar(); });
+
+  function actualizarQuedara() {
+    if (!editId) return;
+    var q = r2(num($('monto').value) - num($('abono').value));
+    $('quedara').textContent = q < 0 ? 'El abono es mayor que la deuda' : 'Quedará debiendo: ' + rd(q);
+  }
+  $('monto').addEventListener('input', actualizarQuedara);
+  $('abono').addEventListener('input', actualizarQuedara);
+
+  function abrirForm(c) {
+    $('error').textContent = '';
+    $('abono').value = '';
+    if (c) {
+      editId = c.id;
+      $('tituloForm').textContent = 'Editar cuenta';
+      $('lblMonto').textContent = 'Debe actualmente *';
+      $('nombre').value = c.nombre; $('monto').value = c.saldo; $('fecha').value = c.fecha; $('notas').value = c.notas;
+      $('bloqueAbono').hidden = false;
+      var h = $('historial'); h.innerHTML = '';
+      c.abonos.slice().reverse().forEach(function (a) {
+        var li = el('li'); li.appendChild(el('span', null, 'Abono ' + fecha(a.fecha))); li.appendChild(el('span', null, rd(a.monto))); h.appendChild(li);
+      });
+      h.hidden = !c.abonos.length;
+      actualizarQuedara();
+    } else {
+      editId = null;
+      $('tituloForm').textContent = 'Nueva cuenta';
+      $('lblMonto').textContent = 'Monto que debe *';
+      $('nombre').value = ''; $('monto').value = ''; $('fecha').value = hoy(); $('notas').value = '';
+      $('bloqueAbono').hidden = true; $('historial').hidden = true;
+    }
+    abrir('hojaForm');
+    setTimeout(function () { (c ? $('abono') : $('nombre')).focus(); }, 280);
+  }
+  $('btnNuevo').addEventListener('click', function () { abrirForm(null); });
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var nombre = $('nombre').value.trim(), monto = r2(num($('monto').value)), ab = editId ? r2(num($('abono').value)) : 0;
+    if (!nombre) { $('error').textContent = 'Escribe el nombre del cliente.'; $('nombre').focus(); return; }
+    if (monto < 0 || (!editId && monto <= 0)) { $('error').textContent = 'Escribe el monto que debe.'; $('monto').focus(); return; }
+    if (ab < 0) { $('error').textContent = 'El abono no puede ser negativo.'; $('abono').focus(); return; }
+    if (ab > monto) { $('error').textContent = 'El abono no puede ser mayor que lo que debe.'; $('abono').focus(); return; }
+    var fe = $('fecha').value || hoy(), notas = $('notas').value.trim();
+    var msg;
+    if (editId) {
+      cuentas.forEach(function (c) {
+        if (c.id !== editId) return;
+        c.nombre = nombre; c.fecha = fe; c.notas = notas; c.saldo = r2(monto - ab);
+        if (ab > 0) c.abonos.push({ fecha: hoy(), monto: ab });
+      });
+      msg = ab > 0 ? 'Abono de ' + rd(ab) + ' registrado' : 'Cambios guardados';
+    } else {
+      cuentas.push({ id: nuevoId(), nombre: nombre, saldo: monto, fecha: fe, notas: notas, abonos: [] });
+      msg = 'Cuenta guardada';
+    }
+    var ok = guardar();
+    cerrar(); pintar();
+    aviso(ok ? msg : 'No se pudo guardar en este navegador');
+  });
+
+  $('lista').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-a]'); if (!b) return;
+    var c = cuentas.filter(function (x) { return x.id === b.dataset.id; })[0]; if (!c) return;
+    if (b.dataset.a === 'e') { abrirForm(c); }
+    else if (confirm('¿Eliminar la cuenta de «' + c.nombre + '»? No se puede deshacer.')) {
+      cuentas = cuentas.filter(function (x) { return x.id !== c.id; });
+      guardar(); pintar(); aviso('Cuenta eliminada');
+    }
+  });
+
+  $('buscar').addEventListener('input', pintar);
+  document.querySelector('.filtros').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-f]'); if (!b) return;
+    filtro = b.dataset.f;
+    Array.prototype.forEach.call(document.querySelectorAll('.filtros button'), function (x) {
+      x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+    });
+    pintar();
+  });
+
+  /* ---- Respaldo ---- */
+  $('btnRespaldo').addEventListener('click', function () { abrir('hojaResp'); });
+
+  $('btnExportar').addEventListener('click', function () {
+    var nombre = 'registro-' + hoy() + '.json';
+    var texto = JSON.stringify(cuentas, null, 2);
+    function descargar() {
+      var url = URL.createObjectURL(new Blob([texto], { type: 'application/json' }));
+      var a = document.createElement('a'); a.href = url; a.download = nombre;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      aviso('Respaldo descargado');
+    }
+    try {
+      var f = new File([texto], nombre, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        navigator.share({ files: [f], title: 'Respaldo de Registro' })
+          .then(function () { aviso('Respaldo compartido'); })
+          .catch(function (err) { if (err && err.name !== 'AbortError') descargar(); });
+        return;
+      }
+    } catch (err) {}
+    descargar();
+  });
+
+  $('btnRestaurar').addEventListener('click', function () { $('archivo').click(); });
+  $('archivo').addEventListener('change', function (e) {
+    var f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var d; try { d = JSON.parse(r.result); } catch (x) { d = null; }
+      if (!Array.isArray(d) || !d.every(function (x) { return x && typeof x.nombre === 'string'; })) {
+        alert('Ese archivo no es un respaldo válido.'); return;
+      }
+      if (!confirm('Se restaurarán ' + d.length + ' cuentas. Las que ya existan se actualizan y las demás se conservan. ¿Continuar?')) return;
+      var mapa = {}; cuentas.forEach(function (c) { mapa[c.id] = c; });
+      d.forEach(function (x) { var l = limpiar(x); mapa[l.id] = l; });
+      cuentas = Object.keys(mapa).map(function (k) { return mapa[k]; });
+      guardar(); cerrar(); pintar(); aviso('Respaldo restaurado');
+    };
+    r.readAsText(f);
+  });
+
+  /* ---- Inicio ---- */
+  cuentas = cargar();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  pintar();
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>
